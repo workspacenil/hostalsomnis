@@ -263,6 +263,11 @@ const SplashModule = {
 
 window.SplashModule = SplashModule;
 
+// Safari d'iOS ignora user-scalable=no: cal cancel·lar el gest de pessic
+['gesturestart', 'gesturechange'].forEach((type) => {
+  document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+});
+
 document.addEventListener('DOMContentLoaded', () => {
   SplashModule.init();
   App.init();

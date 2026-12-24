@@ -2,7 +2,7 @@
 <html lang="ca">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Hostal Somnis — Gestió de Reserves</title>
   <meta name="description" content="Aplicació de gestió interna per a Hostal Somnis a Súria (Barcelona). Calendari de reserves, check-in, codis d'accés i mails amb IA.">
   <link rel="manifest" href="manifest.json?v=31">
@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Hostal Somnis">
   <meta name="theme-color" content="#000000">
-  <link rel="stylesheet" href="css/styles.css?v=54">
+  <link rel="stylesheet" href="css/styles.css?v=55">
 </head>
 <body>
 
@@ -586,7 +586,7 @@
                       Recordar esmorzar ja inclòs
                     </label>
                   </div>
-                  <div style="display: flex; align-items: center; gap: 6px; font-size: 13px;">
+                  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px;">
                     <span>Horari de:</span>
                     <input type="time" id="esmorzar-inicio" min="05:00" max="12:00" class="form-input" value="08:00" style="padding: 4px; width: auto;" onchange="window.CodesModule.generateText();">
                     <span>a:</span>
@@ -1058,14 +1058,14 @@ ALTER PUBLICATION supabase_realtime ADD TABLE bookings;</pre>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/store.js?v=54"></script>
-  <script src="js/cloud.js?v=54"></script>
-  <script src="js/calendar.js?v=54"></script>
-  <script src="js/app.js?v=54"></script>
-  <script src="js/mails.js?v=54"></script>
-  <script src="js/checkin.js?v=54"></script>
-  <script src="js/codes.js?v=54"></script>
-  <script src="js/settings.js?v=54"></script>
+  <script src="js/store.js?v=55"></script>
+  <script src="js/cloud.js?v=55"></script>
+  <script src="js/calendar.js?v=55"></script>
+  <script src="js/app.js?v=55"></script>
+  <script src="js/mails.js?v=55"></script>
+  <script src="js/checkin.js?v=55"></script>
+  <script src="js/codes.js?v=55"></script>
+  <script src="js/settings.js?v=55"></script>
   <!-- Registre del Service Worker per a funcionament offline PWA -->
   <script>
     if ('serviceWorker' in navigator) {
