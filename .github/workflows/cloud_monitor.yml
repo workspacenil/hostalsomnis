@@ -29,6 +29,9 @@ jobs:
 
       - name: Run Cloud Security & Health Check
         run: node scripts/cloud_security_check.js
+        env:
+          CALLMEBOT_PHONE: ${{ secrets.CALLMEBOT_PHONE }}
+          CALLMEBOT_APIKEY: ${{ secrets.CALLMEBOT_APIKEY }}
 
       - name: Generate Summary in GitHub Actions
         if: always()
@@ -48,6 +51,6 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               title: '🚨 ALERTA: Incidència detectada pel Vigilant al Núvol - Hostal Somnis (@workspacenil / nilrodergas00@gmail.com)',
-              body: 'El vigilant 24/7 ha detectat una anomalia a la web o a la base de dades d\'Hostal Somnis.\n\n👤 Atenció responsable: @workspacenil\n📧 Correu de contacte: nilrodergas00@gmail.com\n📱 Canal d\'emergència: WhatsApp (+34633431945)\n\nS\'ha generat aquest avís automàtic per notificar de forma immediata al responsable.\n\nRevisa el registre detallat de l\'execució a GitHub Actions.',
+              body: 'El vigilant 24/7 ha detectat una anomalia a la web o a la base de dades d\'Hostal Somnis.\n\n👤 Atenció responsable: @workspacenil\n📧 Correu de contacte: nilrodergas00@gmail.com\n📱 Canal d\'emergència: WhatsApp\n\nS\'ha generat aquest avís automàtic per notificar de forma immediata al responsable.\n\nRevisa el registre detallat de l\'execució a GitHub Actions.',
               labels: ['security-alert']
             });

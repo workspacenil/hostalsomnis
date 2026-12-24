@@ -150,19 +150,7 @@ const SettingsModule = {
   },
 
   copySupabaseSql(btnEl) {
-    const sql = `-- 1. Taula de reserves amb suport JSONB (ultra-resilient)
-CREATE TABLE IF NOT EXISTS bookings (
-  id TEXT PRIMARY KEY,
-  data JSONB NOT NULL,
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- 2. Habilitar Row Level Security (RLS) amb accés lliure per a la PWA de l'Hostal
-ALTER TABLE bookings ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Accés lliure Hostal" ON bookings FOR ALL USING (true) WITH CHECK (true);
-
--- 3. Habilitar Supabase Realtime per a notificacions instantànies mòbil <-> ordinador
-ALTER PUBLICATION supabase_realtime ADD TABLE bookings;`;
+    const sql = document.getElementById('supabase-sql-text').textContent;
 
     const handleCopied = () => {
       const target = btnEl || document.getElementById('btn-copy-supabase-sql');
@@ -330,14 +318,14 @@ ALTER PUBLICATION supabase_realtime ADD TABLE bookings;`;
     Store.set('settings', currentSettings);
 
     // Si hi ha backend, persistir a settings
-    fetch('/api/settings', {
+    CloudSync.getAccessToken().then(token => fetch('/api/settings', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-auth-token': Store.get('auth_token', '')
+        'x-auth-token': token
       },
       body: JSON.stringify({ ota_sync: otaSync })
-    }).catch(err => console.warn('Ajustos desats localment (backend no accessible):', err.message));
+    })).catch(err => console.warn('Ajustos desats localment (backend no accessible):', err.message));
 
     // Si tenim Supabase, sincronitzar també configuració
     if (window.CloudSync && typeof CloudSync.pushSettings === 'function') {

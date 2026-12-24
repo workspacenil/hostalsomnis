@@ -12,6 +12,52 @@ const CloudSync = {
   DEFAULT_URL: 'https://jzehbzjcwbahldmattbt.supabase.co',
   DEFAULT_KEY: 'sb_publishable_AKIgnEw9PT2Sknj4WnaqoQ_dC1z7zNv',
 
+  // Compte únic de l'hostal a Supabase Auth. El correu és públic; la contrasenya no es desa mai al codi.
+  LOGIN_EMAIL: 'info@hostalsomnis.cat',
+  clients: {},
+
+  // Un sol client per projecte, perquè tots comparteixin la mateixa sessió
+  getClient(url, key) {
+    const id = `${url}|${key}`;
+    if (!this.clients[id]) {
+      this.clients[id] = window.supabase.createClient(url, key, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+      });
+    }
+    return this.clients[id];
+  },
+
+  authClient() {
+    if (typeof window.supabase === 'undefined' || !window.supabase.createClient) return null;
+    return this.getClient(this.DEFAULT_URL, this.DEFAULT_KEY);
+  },
+
+  hasStoredSession() {
+    const ref = new URL(this.DEFAULT_URL).hostname.split('.')[0];
+    return !!localStorage.getItem(`sb-${ref}-auth-token`);
+  },
+
+  async getSession() {
+    const client = this.authClient();
+    if (!client) return null;
+    const { data } = await client.auth.getSession();
+    return (data && data.session) || null;
+  },
+
+  async getAccessToken() {
+    const session = await this.getSession().catch(() => null);
+    return session ? session.access_token : '';
+  },
+
+  // Retorna 'ok', 'invalid' (contrasenya incorrecta) o 'error' (xarxa, límit d'intents...)
+  async login(password) {
+    const client = this.authClient();
+    if (!client) return 'error';
+    const { data, error } = await client.auth.signInWithPassword({ email: this.LOGIN_EMAIL, password });
+    if (!error && data && data.session) return 'ok';
+    return error && error.code === 'invalid_credentials' ? 'invalid' : 'error';
+  },
+
   init() {
     try {
       const settings = (window.Store && Store.get('settings')) || {};
@@ -32,9 +78,7 @@ const CloudSync = {
         return;
       }
 
-      this.client = window.supabase.createClient(url, key, {
-        auth: { persistSession: false }
-      });
+      this.client = this.getClient(url, key);
 
       this.isConnected = true;
       this.updateStatusUI(true, 'Connectat al núvol (Supabase) ✓');
@@ -61,9 +105,7 @@ const CloudSync = {
     }
 
     try {
-      const testClient = window.supabase.createClient(url.trim(), key.trim(), {
-        auth: { persistSession: false }
-      });
+      const testClient = this.getClient(url.trim(), key.trim());
 
       // Prova de consulta a la taula bookings
       const { data, error } = await testClient.from('bookings').select('id').limit(1);
@@ -464,9 +506,7 @@ const CloudSync = {
     }
 
     try {
-      this.client = window.supabase.createClient(url.trim(), key.trim(), {
-        auth: { persistSession: false }
-      });
+      this.client = this.getClient(url.trim(), key.trim());
       this.isConnected = true;
       this.updateStatusUI(true, 'Connectat al núvol');
       this.setupRealtime();

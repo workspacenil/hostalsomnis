@@ -1393,7 +1393,7 @@ Hostal Somnis`;
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-auth-token': Store.get('auth_token', '')
+          'x-auth-token': window.CloudSync ? await CloudSync.getAccessToken() : ''
         },
         body: JSON.stringify({ ota_sync: otaSync })
       });

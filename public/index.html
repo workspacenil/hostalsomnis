@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Hostal Somnis">
   <meta name="theme-color" content="#000000">
-  <link rel="stylesheet" href="css/styles.css?v=54">
+  <link rel="stylesheet" href="css/styles.css?v=55">
 </head>
 <body>
 
@@ -54,7 +54,7 @@
       <p style="font-size: 13px; color: #6B7280; margin-bottom: 24px;">Introdueix la contrasenya per accedir</p>
       
       <form onsubmit="App.handleLogin(event)" style="display: flex; flex-direction: column; gap: 16px;">
-        <input type="password" id="login-password" class="form-input" placeholder="Contrasenya..." required autofocus style="text-align: center; padding: 10px;">
+        <input type="password" id="login-password" autocomplete="current-password" class="form-input" placeholder="Contrasenya..." required autofocus style="text-align: center; padding: 10px;">
         <button type="submit" class="btn btn-primary" style="padding: 10px; width: 100%;">Entrar al Workspace</button>
       </form>
       <div id="login-error" style="color: #DC2626; font-size: 12px; margin-top: 12px; display: none;">Contrasenya incorrecta</div>
@@ -744,21 +744,57 @@
                   <span style="font-size: 12px; font-weight: 600; color: #1E293B;">Instruccions Supabase (Només 1 cop):</span>
                 </div>
                 <p style="font-size: 12px; color: #475569; margin-bottom: 10px; line-height: 1.35;">
-                  Crea la taula a Supabase anant a <strong>SQL Editor</strong> &rarr; <strong>New query</strong> &rarr; Enganxa aquest codi i fes clic a <strong>Run</strong>:
+                  Crea la taula protegida a Supabase anant a <strong>SQL Editor</strong> &rarr; <strong>New query</strong> &rarr; Enganxa aquest codi i fes clic a <strong>Run</strong>:
                 </p>
                 <button type="button" id="btn-copy-supabase-sql" class="btn btn-outline" onclick="SettingsModule.copySupabaseSql(this)" style="width: 100%; margin-bottom: 8px; font-weight: 600; background: #FFFFFF; font-size: 13px;">
                   📋 Copiar SQL de creació de taula (1 clic)
                 </button>
-                <pre style="background: #0F172A; color: #E2E8F0; padding: 10px 12px; border-radius: 6px; font-size: 11px; max-height: 120px; overflow-y: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; line-height: 1.4; margin: 0; white-space: pre-wrap;">CREATE TABLE IF NOT EXISTS bookings (
+                <pre id="supabase-sql-text" style="background: #0F172A; color: #E2E8F0; padding: 10px 12px; border-radius: 6px; font-size: 11px; max-height: 120px; overflow-y: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; line-height: 1.4; margin: 0; white-space: pre-wrap;">-- SEGURETAT HOSTAL SOMNIS: només el compte de l'hostal pot llegir i modificar les reserves.
+-- Abans d'executar-ho: crea l'usuari info@hostalsomnis.cat a Authentication &gt; Users
+-- i publica la versió de l'app amb el nou inici de sessió.
+-- Es pot executar més d'una vegada sense perdre dades.
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS public.bookings (
   id TEXT PRIMARY KEY,
   data JSONB NOT NULL,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
-ALTER TABLE bookings ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Accés lliure Hostal" ON bookings FOR ALL USING (true) WITH CHECK (true);
+ALTER TABLE public.bookings ENABLE ROW LEVEL SECURITY;
 
-ALTER PUBLICATION supabase_realtime ADD TABLE bookings;</pre>
+-- Treure totes les polítiques antigues (inclosa la d'accés lliure)
+DO $$
+DECLARE p RECORD;
+BEGIN
+  FOR p IN SELECT policyname FROM pg_policies WHERE schemaname = 'public' AND tablename = 'bookings' LOOP
+    EXECUTE format('DROP POLICY %I ON public.bookings', p.policyname);
+  END LOOP;
+END $$;
+
+-- Sense sessió iniciada no hi ha cap accés
+REVOKE ALL ON public.bookings FROM anon;
+REVOKE ALL ON public.bookings FROM authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.bookings TO authenticated;
+
+CREATE POLICY "Nomes compte Hostal" ON public.bookings
+  FOR ALL TO authenticated
+  USING ((SELECT auth.jwt() -&gt;&gt; 'email') = 'info@hostalsomnis.cat')
+  WITH CHECK ((SELECT auth.jwt() -&gt;&gt; 'email') = 'info@hostalsomnis.cat');
+
+-- Sincronització en temps real (només si encara no hi és)
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_publication_tables
+    WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'bookings'
+  ) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.bookings;
+  END IF;
+END $$;
+
+COMMIT;
+</pre>
               </div>
 
               <div style="margin-top: 14px; padding: 10px 14px; background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 6px; font-size: 12.5px; color: #065F46; display: flex; align-items: center; gap: 8px;">
@@ -1058,14 +1094,14 @@ ALTER PUBLICATION supabase_realtime ADD TABLE bookings;</pre>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/store.js?v=54"></script>
-  <script src="js/cloud.js?v=54"></script>
-  <script src="js/calendar.js?v=54"></script>
-  <script src="js/app.js?v=54"></script>
-  <script src="js/mails.js?v=54"></script>
-  <script src="js/checkin.js?v=54"></script>
-  <script src="js/codes.js?v=54"></script>
-  <script src="js/settings.js?v=54"></script>
+  <script src="js/store.js?v=55"></script>
+  <script src="js/cloud.js?v=55"></script>
+  <script src="js/calendar.js?v=55"></script>
+  <script src="js/app.js?v=55"></script>
+  <script src="js/mails.js?v=55"></script>
+  <script src="js/checkin.js?v=55"></script>
+  <script src="js/codes.js?v=55"></script>
+  <script src="js/settings.js?v=55"></script>
   <!-- Registre del Service Worker per a funcionament offline PWA -->
   <script>
     if ('serviceWorker' in navigator) {
