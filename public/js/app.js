@@ -12,52 +12,60 @@ const App = {
     this.checkAuth();
   },
 
-  // Configuració de seguretat criptogràfica (sense contrasenyes visibles a GitHub)
-  AUTH_SALT: 'hostal_somnis_suria_salt_2026',
-  AUTH_HASH: '922ecbf62defd2b3cf0cffc15f1d896eb7b4b3037859fab556e46bf336195173',
-
-  async computeHash(text) {
-    if (window.crypto && window.crypto.subtle) {
-      const enc = new TextEncoder();
-      const data = enc.encode(this.AUTH_SALT + text);
-      const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
-      const hashArray = Array.from(new Uint8Array(hashBuffer));
-      return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-    }
-    return null;
-  },
-
+  // La contrasenya la comprova Supabase Auth, no el navegador
   checkAuth() {
-    // Revisar si ya ha iniciado sesión antes
-    const isAuthed = Store.get('auth_granted', false);
-    if (isAuthed) {
+    // Restes del sistema antic, on la contrasenya es comprovava al navegador
+    localStorage.removeItem('hostalsomnis_auth_granted');
+    localStorage.removeItem('hostalsomnis_auth_token');
+
+    const client = CloudSync.authClient();
+    if (client) {
+      client.auth.onAuthStateChange((event) => {
+        if (event === 'SIGNED_OUT') this.showLogin();
+      });
+    }
+
+    // Amb sessió desada s'entra a l'instant (també sense internet); si ha caducat, arriba SIGNED_OUT
+    if (CloudSync.hasStoredSession()) {
       this.showApp();
     } else {
-      document.getElementById('login-screen').style.display = 'flex';
-      document.getElementById('main-app').style.display = 'none';
+      this.showLogin();
     }
+  },
+
+  showLogin() {
+    document.getElementById('login-screen').style.display = 'flex';
+    document.getElementById('main-app').style.display = 'none';
   },
 
   async handleLogin(e) {
     if (e && e.preventDefault) e.preventDefault();
     const pwdInput = document.getElementById('login-password');
-    const pwd = pwdInput ? pwdInput.value : '';
     const err = document.getElementById('login-error');
+    const btn = document.querySelector('#login-screen button[type="submit"]');
 
+    if (err) err.style.display = 'none';
+    if (btn) btn.disabled = true;
+
+    let result = 'error';
     try {
-      const hash = await this.computeHash(pwd);
-      if (hash && hash === this.AUTH_HASH) {
-        Store.set('auth_granted', true);
-        Store.set('auth_token', hash);
-        if (err) err.style.display = 'none';
-        this.showApp();
-      } else {
-        if (err) err.style.display = 'block';
-        if (pwdInput) pwdInput.value = '';
-      }
+      result = await CloudSync.login(pwdInput ? pwdInput.value : '');
     } catch (errCatch) {
       console.error('Error verificant credencials:', errCatch);
-      if (err) err.style.display = 'block';
+    }
+
+    if (btn) btn.disabled = false;
+    if (result === 'ok') {
+      if (pwdInput) pwdInput.value = '';
+      this.showApp();
+      return;
+    }
+    if (result === 'invalid' && pwdInput) pwdInput.value = '';
+    if (err) {
+      err.textContent = result === 'invalid'
+        ? 'Contrasenya incorrecta'
+        : 'No s\'ha pogut connectar. Revisa internet i torna-ho a provar en uns minuts.';
+      err.style.display = 'block';
     }
   },
 
@@ -65,6 +73,13 @@ const App = {
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('main-app').style.display = 'flex';
     
+    // Si es torna a entrar sense recarregar, els mòduls ja estan en marxa
+    if (this.started) {
+      if (window.CloudSync) CloudSync.init();
+      return;
+    }
+    this.started = true;
+
     this.setupNavigation();
     
     // Inicializar submódulos si existen

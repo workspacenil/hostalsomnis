@@ -2,8 +2,6 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 
-const crypto = require('crypto');
-
 const bookingsRouter = require('./routes/bookings');
 const calendarRouter = require('./routes/calendar');
 const financesRouter = require('./routes/finances');
@@ -13,18 +11,14 @@ const templatesRouter = require('./routes/templates');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Configuració de seguretat (sense dependències externes)
-const AUTH_SALT = process.env.AUTH_SALT || 'hostal_somnis_suria_salt_2026';
-const EXPECTED_HASH = process.env.AUTH_HASH || '922ecbf62defd2b3cf0cffc15f1d896eb7b4b3037859fab556e46bf336195173';
+// Les rutes privades demanen una sessió vàlida de Supabase Auth del compte de l'hostal
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://jzehbzjcwbahldmattbt.supabase.co';
+const SUPABASE_KEY = process.env.SUPABASE_KEY || 'sb_publishable_AKIgnEw9PT2Sknj4WnaqoQ_dC1z7zNv';
+const LOGIN_EMAIL = 'info@hostalsomnis.cat';
 
-// Middleware de protecció per a rutes privades
-function requireAuth(req, res, next) {
+async function requireAuth(req, res, next) {
   const authHeader = req.headers['authorization'] || '';
-  const tokenHeader = req.headers['x-auth-token'] || req.headers['x-api-key'] || '';
-  const tokenQuery = req.query ? req.query.token : '';
-  const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
-
-  const token = bearerToken || tokenHeader || tokenQuery;
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : req.headers['x-auth-token'];
 
   if (!token) {
     return res.status(401).json({
@@ -33,14 +27,18 @@ function requireAuth(req, res, next) {
     });
   }
 
-  if (token === EXPECTED_HASH) {
-    return next();
+  try {
+    const response = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(8000)
+    });
+    const user = response.ok ? await response.json() : null;
+    if (user && user.email === LOGIN_EMAIL) return next();
+  } catch (err) {
+    return res.status(503).json({ success: false, error: 'No s\'ha pogut comprovar la sessió.' });
   }
 
-  return res.status(403).json({
-    success: false,
-    error: 'Credencials no vàlides.'
-  });
+  return res.status(403).json({ success: false, error: 'Credencials no vàlides.' });
 }
 
 // Middlewares
@@ -50,19 +48,6 @@ app.use(express.urlencoded({ extended: true }));
 
 // Servir archivos estáticos del frontend
 app.use(express.static(path.join(__dirname, '..', 'public')));
-
-// Ruta d'autenticació per validar contrasenya
-app.post('/api/auth/login', (req, res) => {
-  const { password, hash } = req.body || {};
-  let providedHash = hash;
-  if (!providedHash && password) {
-    providedHash = crypto.createHash('sha256').update(AUTH_SALT + password).digest('hex');
-  }
-  if (providedHash === EXPECTED_HASH) {
-    return res.json({ success: true, token: EXPECTED_HASH });
-  }
-  return res.status(401).json({ success: false, error: 'Contrasenya incorrecta' });
-});
 
 // Rutas de API
 // Sincronització de Calendaris OTA (exportació .ics pública per a Booking/Airbnb, sync protegit)
