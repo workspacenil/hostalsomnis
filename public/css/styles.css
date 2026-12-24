@@ -180,6 +180,26 @@ body {
 }
 .form-input:focus, .form-select:focus { outline: none; border-color: var(--text-main); }
 
+/* Camp amb botó d'icona a dins (ex: paperera del codi de la porta) */
+.input-with-action { position: relative; }
+.input-with-action .form-input { padding-right: 44px; }
+.input-action-btn {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 40px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.input-action-btn[hidden] { display: none; }
+.input-action-btn:hover, .input-action-btn:focus-visible { color: var(--danger); }
+
 .form-row {
   display: flex;
   gap: 16px;
