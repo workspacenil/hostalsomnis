@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hostal-somnis-v53';
+const CACHE_NAME = 'hostal-somnis-v54';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

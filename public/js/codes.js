@@ -3,8 +3,12 @@
  */
 
 const CodesModule = {
+  // Últim codi de la porta: només es desa en aquest dispositiu, mai al núvol
+  DOOR_CODE_KEY: 'last_door_code',
+
   init() {
     this.bindEvents();
+    this.restoreDoorCode();
     this.render();
   },
 
@@ -20,6 +24,7 @@ const CodesModule = {
         el.addEventListener('input', (e) => {
           // Solo números y limitar longitud máxima
           e.target.value = e.target.value.replace(/\D/g, '').slice(0, max);
+          if (id === 'codigos-porta') this.saveDoorCode(e.target.value);
           this.generateText();
         });
       }
@@ -42,6 +47,34 @@ const CodesModule = {
         }
       });
     }
+  },
+
+  restoreDoorCode() {
+    const el = document.getElementById('codigos-porta');
+    if (!el) return;
+    el.value = String(Store.get(this.DOOR_CODE_KEY, '') || '').replace(/\D/g, '').slice(0, 6);
+    this.updateDoorCodeButton();
+  },
+
+  saveDoorCode(code) {
+    Store.set(this.DOOR_CODE_KEY, code);
+    this.updateDoorCodeButton();
+  },
+
+  clearDoorCode() {
+    const el = document.getElementById('codigos-porta');
+    if (el) {
+      el.value = '';
+      el.focus();
+    }
+    this.saveDoorCode('');
+    this.generateText();
+  },
+
+  updateDoorCodeButton() {
+    const el = document.getElementById('codigos-porta');
+    const btn = document.getElementById('btn-esborrar-porta');
+    if (el && btn) btn.hidden = !el.value;
   },
 
   addRoom() {
